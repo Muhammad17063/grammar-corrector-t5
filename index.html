@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Grammar Corrector GUI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef2f0;
+    --surface:#ffffff;
+    --surface-2:#f4f7f5;
+    --ink:#14201c;
+    --ink-2:#4a5a54;
+    --ink-3:#7b8a84;
+    --line:#d9e2de;
+    --teal:#0e7569;
+    --teal-dark:#0a5a51;
+    --teal-soft:#e0f0ec;
+    --amber:#b45309;
+    --amber-soft:#fdf0dc;
+    --red:#b42318;
+    --red-soft:#fdecea;
+    --green-soft:#e6f4ea;
+    --shadow:0 10px 30px rgba(20,32,28,.08), 0 2px 6px rgba(20,32,28,.05);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1513;
+      --surface:#17211e;
+      --surface-2:#1c2925;
+      --ink:#eef4f1;
+      --ink-2:#b7c6c0;
+      --ink-3:#8a9d96;
+      --line:#2b3d37;
+      --teal:#2db8a6;
+      --teal-dark:#5fd3c2;
+      --teal-soft:#123a34;
+      --amber:#f0a44a;
+      --amber-soft:#3a2a12;
+      --red:#ff8a7a;
+      --red-soft:#3d1d19;
+      --green-soft:#173527;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 18px 56px}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:26px 2px 8px}
+  .hero h1{font-family:"Newsreader",serif;font-weight:600;font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.01em}
+  .hero h1 em{font-style:italic;color:var(--teal)}
+  .hero p{margin:0;max-width:640px;color:var(--ink-2);font-size:1.02rem;line-height:1.6}
+  .hero p strong{color:var(--ink)}
+  .model-line{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.83rem;color:var(--ink-2)}
+  .model-line code{font-family:"JetBrains Mono",monospace;font-size:.78rem;background:var(--surface);border:1px solid var(--line);padding:5px 9px;border-radius:8px;color:var(--ink)}
+  .dot{width:4px;height:4px;border-radius:50%;background:var(--ink-3)}
+
+  /* ---------- Steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0 18px}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start}
+  .step .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:.82rem;display:grid;place-items:center;margin-top:1px}
+  .step b{display:block;font-size:.92rem}
+  .step span{font-size:.82rem;color:var(--ink-2);line-height:1.45;display:block;margin-top:2px}
+  @media (max-width:640px){.steps{grid-template-columns:1fr}}
+
+  /* ---------- Cards ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 0;flex-wrap:wrap}
+  .card-head h2{font-size:1.05rem;margin:0;font-weight:800;letter-spacing:-.01em}
+  .card-head h2 .accent{color:var(--teal);font-weight:700}
+  .counts{font-size:.8rem;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .card-body{padding:14px 20px 20px}
+
+  textarea{
+    width:100%;min-height:170px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--surface-2);color:var(--ink);padding:16px;font-family:"Newsreader",serif;font-size:1.13rem;line-height:1.65;outline:none;
+  }
+  textarea:focus{border-color:var(--teal);background:var(--surface)}
+  textarea::placeholder{color:var(--ink-3);font-style:italic}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px;align-items:center}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 15px;font-size:.9rem;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+  .btn svg{width:16px;height:16px;flex:none}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-size:1rem;padding:12px 26px;border-radius:12px;font-weight:800;box-shadow:0 6px 16px rgba(14,117,105,.28)}
+  .btn.primary:hover{background:var(--teal-dark);color:#fff}
+  .btn.primary:disabled{opacity:.55;cursor:wait;box-shadow:none}
+  .btn.small{padding:7px 12px;font-size:.84rem}
+  .spacer{flex:1}
+
+  .samples{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .samples p{margin:0 0 9px;font-size:.83rem;color:var(--ink-2);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600}
+  .chip:hover{border-color:var(--amber);color:var(--amber)}
+
+  .drop{margin-top:13px;border:1.5px dashed var(--line);border-radius:12px;padding:14px 16px;text-align:center;color:var(--ink-2);font-size:.9rem;transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--teal);background:var(--teal-soft);color:var(--ink)}
+  .drop b{color:var(--teal-dark)}
+  .file-name{font-size:.82rem;color:var(--teal-dark);font-weight:700;margin-top:8px;display:none}
+
+  .action-row{display:flex;align-items:center;gap:14px;margin:20px 0;flex-wrap:wrap}
+  .action-note{font-size:.86rem;color:var(--ink-2);line-height:1.5;max-width:520px}
+  .action-note b{color:var(--ink)}
+
+  /* ---------- Output ---------- */
+  #outputCard{display:none}
+  #outputCard.show{display:block;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){#outputCard.show{animation:none} html{scroll-behavior:auto}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}
+  .stat b{display:block;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:.76rem;color:var(--ink-2);font-weight:600}
+  .stat.hot b{color:var(--amber)}
+  @media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .corrected-box{background:var(--green-soft);border:1px solid var(--line);border-radius:12px;padding:18px;font-family:"Newsreader",serif;font-size:1.16rem;line-height:1.7;white-space:pre-wrap;word-wrap:break-word}
+  .corrected-box mark{background:var(--amber-soft);color:inherit;border-bottom:2px solid var(--amber);padding:0 1px;border-radius:2px}
+  .perfect{background:var(--teal-soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:.95rem;margin-bottom:14px;display:none}
+  .perfect.show{display:block}
+  .perfect b{color:var(--teal-dark)}
+
+  /* ---------- Sentence compare ---------- */
+  .compare{margin-top:22px}
+  .compare > h2{font-size:1.05rem;font-weight:800;margin:0 0 4px}
+  .compare > p{margin:0 0 14px;color:var(--ink-2);font-size:.9rem}
+  .pair{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .pair .row{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+  .tag{flex:none;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:6px;margin-top:3px;min-width:64px;text-align:center}
+  .tag.before{background:var(--red-soft);color:var(--red)}
+  .tag.after{background:var(--green-soft);color:var(--teal-dark)}
+  .tag.same{background:var(--surface-2);color:var(--ink-3)}
+  .pair .txt{font-family:"Newsreader",serif;font-size:1.05rem;line-height:1.55}
+  .pair .txt del{color:var(--red);text-decoration-thickness:1.5px;text-decoration-color:var(--red)}
+  .pair .txt ins{text-decoration:none;background:var(--amber-soft);border-bottom:2px solid var(--amber);padding:0 1px;border-radius:2px}
+  .pair .fix-note{font-size:.8rem;color:var(--amber);font-weight:700;margin:6px 0 0 74px}
+  .pair.unchanged{opacity:.75}
+  @media (max-width:520px){.pair .fix-note{margin-left:0}}
+
+  /* ---------- Colab section ---------- */
+  .colab{margin-top:26px}
+  .colab .card-body p{color:var(--ink-2);line-height:1.65;font-size:.95rem;margin:0 0 12px}
+  .colab .card-body p b{color:var(--ink)}
+  pre{background:#101a17;color:#d7e8e1;border-radius:12px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;font-family:"JetBrains Mono",monospace;font-size:.8rem;line-height:1.6;margin:0}
+  @media (prefers-color-scheme: dark){pre{background:#0a100e;border:1px solid var(--line)}}
+  .handwork{margin-top:26px}
+  .handwork ul{list-style:none;margin:6px 0 0;padding:0}
+  .handwork li{display:flex;gap:11px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:.95rem;line-height:1.55;color:var(--ink-2)}
+  .handwork li:last-child{border-bottom:none}
+  .handwork li b{color:var(--ink)}
+  .handwork .n{flex:none;width:24px;height:24px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-weight:800;font-size:.8rem;display:grid;place-items:center;margin-top:1px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:999px;font-size:.9rem;font-weight:700;transition:transform .25s ease;z-index:50;box-shadow:var(--shadow)}
+  .toast.show{transform:translate(-50%,0)}
+  .empty-hint{text-align:center;color:var(--ink-3);font-size:.92rem;padding:8px 0 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>Paste a paragraph, <em>get it corrected</em> below.</h1>
+    <p>Type or <strong>paste your English paragraph</strong> in the box below, or <strong>upload a .txt file</strong>, then press <strong>Correct Grammar</strong>. Every sentence is checked one by one and the result appears underneath — what was wrong and what it became, side by side.</p>
+    <div class="model-line">
+      <span>Your Project 1 · This page tests the GUI flow (browser rules checker)</span><span class="dot"></span>
+      <span>The real model in Colab:</span><code>deep-learning-analytics/GrammarCorrector</code>
+      <span class="dot"></span><span>T5-base · Hugging Face</span>
+    </div>
+  </header>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div><b>Add your paragraph</b><span>Type it, paste it, or upload a .txt file.</span></div></div>
+    <div class="step"><div class="num">2</div><div><b>Correct it</b><span>Each sentence is split, checked one by one, then joined back together — the same flow as the correct_paragraph() function in your Colab code.</span></div></div>
+    <div class="step"><div class="num">3</div><div><b>See the result</b><span>Corrected paragraph, a list of every fix, copy and download — all below.</span></div></div>
+  </div>
+
+  <!-- INPUT -->
+  <section class="card" aria-label="Paragraph input">
+    <div class="card-head">
+      <h2>Your Paragraph <span class="accent">— add it here</span></h2>
+      <div class="counts" id="counts">0 words · 0 sentences</div>
+    </div>
+    <div class="card-body">
+      <textarea id="inputText" placeholder="Type or paste your paragraph here… Example: He are moving to Lahore tomorrow. She don't likes tea. They was very happy because they win the match."></textarea>
+
+      <div class="drop" id="dropZone">
+        <b>Drag a .txt file here</b> or use the Upload button below — the file's text will appear in the box automatically.
+        <div class="file-name" id="fileName"></div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn" id="uploadBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload File (.txt)
+        </button>
+        <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+        <button class="btn" id="pasteBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Paste from Clipboard
+        </button>
+        <span class="spacer"></span>
+        <button class="btn" id="clearBtn" type="button">Clear</button>
+      </div>
+
+      <div class="samples">
+        <p>Want to try it first? Load a sample paragraph:</p>
+        <div class="chips">
+          <button class="chip" type="button" data-sample="0">Sample 1 · Easy mistakes</button>
+          <button class="chip" type="button" data-sample="1">Sample 2 · My day</button>
+          <button class="chip" type="button" data-sample="2">Sample 3 · The hard one</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="action-row">
+    <button class="btn primary" id="correctBtn" type="button">✓ &nbsp;Correct Grammar</button>
+    <p class="action-note"><b>Note:</b> This page corrects with common grammar rules inside your browser, so you can test the GUI flow right now. For full T5-model correction, this same design runs in Colab — the steps are at the bottom of the page.</p>
+  </div>
+
+  <!-- OUTPUT -->
+  <section class="card" id="outputCard" aria-label="Corrected result">
+    <div class="card-head">
+      <h2>Corrected Paragraph <span class="accent">— your result</span></h2>
+      <div class="counts" id="runTime"></div>
+    </div>
+    <div class="card-body">
+      <div class="stats">
+        <div class="stat"><b id="statSentences">0</b><span>Sentences checked</span></div>
+        <div class="stat hot"><b id="statFixes">0</b><span>Sentences corrected</span></div>
+        <div class="stat"><b id="statWords">0</b><span>Words in the result</span></div>
+        <div class="stat"><b id="statScore">0%</b><span>Sentences unchanged</span></div>
+      </div>
+      <div class="perfect" id="perfectMsg">🎉 <b>Well done!</b> The rules checker found nothing to fix in this paragraph. Now try a harder one — or test the same text with the T5 model in Colab to compare.</div>
+      <div class="corrected-box" id="correctedBox"></div>
+      <div class="toolbar">
+        <button class="btn" id="copyBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Corrected Text
+        </button>
+        <button class="btn" id="downloadBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download .txt
+        </button>
+        <button class="btn" id="downloadBothBtn" type="button">Original + Corrected</button>
+      </div>
+
+      <div class="compare">
+        <h2>Sentence by Sentence — What Changed?</h2>
+        <p>Red = the wrong part that was removed · Yellow highlight = the corrected part. A sentence that needed no change stays exactly as it was.</p>
+        <div id="pairs"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="empty-hint" id="emptyHint">Add a paragraph above and press <b>Correct Grammar</b> — your result will appear right here.</p>
+
+  <!-- COLAB -->
+  <section class="card colab">
+    <div class="card-head"><h2>Next Step <span class="accent">— this same GUI with the real T5 model</span></h2></div>
+    <div class="card-body">
+      <p>This page is the <b>design and flow</b> of the GUI. When you run the code below in Colab, the <b>real T5 model</b> does the same job — paste a paragraph, get the corrected paragraph underneath. You only need to connect the <code style="font-family:'JetBrains Mono',monospace;font-size:.85em">correct_paragraph()</code> function from your starter code to this Gradio block:</p>
+      <pre id="gradioCode">import gradio as gr
+
+# correct_paragraph() is the function from your starter code
+demo = gr.Interface(
+    fn=correct_paragraph,
+    inputs=gr.Textbox(lines=6, label="Paste Your Paragraph Here"),
+    outputs=gr.Textbox(lines=6, label="Corrected Paragraph"),
+    title="Grammar Corrector - Project 1",
+    examples=[
+        ["He are moving here. She don't likes tea."],
+        ["They was happy because they win the match yesterday."]
+    ]
+)
+demo.launch()   # this creates a public link inside Colab</pre>
+      <div class="toolbar">
+        <button class="btn small" id="copyCodeBtn" type="button">Copy This Code</button>
+      </div>
+      <p style="margin-top:14px">Remember the Colab steps? <b>1)</b> New Notebook → <b>2)</b> Turn on GPU from Runtime → <b>3)</b> <span style="font-family:'JetBrains Mono',monospace;font-size:.88em">!pip install -q transformers torch gradio</span> → <b>4)</b> Run the starter-code cell first, then this Gradio cell → <b>5)</b> A link opens — test your paragraph there.</p>
+    </div>
+  </section>
+
+  <!-- PRACTICE -->
+  <section class="card handwork">
+    <div class="card-head"><h2>Practice With This GUI <span class="accent">— today's tasks</span></h2></div>
+    <div class="card-body">
+      <ul>
+        <li><span class="n">1</span><span><b>Run all three samples</b> — before you press the button, guess what the mistakes are, then compare with the result.</span></li>
+        <li><span class="n">2</span><span><b>Write your own 20 wrong sentences</b> and test them here — note down the rule behind every fix.</span></li>
+        <li><span class="n">3</span><span><b>Find 5 sentences where this checker fails or misses a mistake</b> — that weakness is exactly what the real T5 model fixes, and finding it is the real learning.</span></li>
+        <li><span class="n">4</span><span><b>Write your own 4–5 line paragraph</b>, correct it, and download both versions (.txt) to keep with your project files.</span></li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast">Copied ✓</div>
+
+<script>
+(function(){
+  "use strict";
+  var input = document.getElementById('inputText');
+  var counts = document.getElementById('counts');
+  var outputCard = document.getElementById('outputCard');
+  var emptyHint = document.getElementById('emptyHint');
+  var correctedBox = document.getElementById('correctedBox');
+  var pairsEl = document.getElementById('pairs');
+  var toast = document.getElementById('toast');
+  var lastOriginal = "", lastCorrected = "";
+
+  var SAMPLES = [
+    "He are moving to Lahore tomorrow. She don't likes tea in the morning. They was very happy because they win the match. I has a new laptop and it work very fast.",
+    "Yesterday I go to the university and attend my classes. My teacher explain the lesson very good. I did not understood some points, but my friend helps me. After class we eated lunch together and discuss about the exam.",
+    "The students was studying in the library when the light goes off. Everyone were scared, but the teacher say do not worry. She have two torchs and she gived one to me. We was waiting their for a long time and nobody did not came."
+  ];
+
+  /* ---------------- Grammar correction engine (rule-based) ---------------- */
+  var SPELL = {
+    "alot":"a lot","cant":"can't","wont":"won't","dont":"don't","doesnt":"doesn't","didnt":"didn't",
+    "isnt":"isn't","arent":"aren't","wasnt":"wasn't","werent":"weren't","couldnt":"couldn't","shouldnt":"shouldn't",
+    "wouldnt":"wouldn't","havent":"haven't","hasnt":"hasn't","im":"I'm","ive":"I've","ill":"I'll","thats":"that's",
+    "whats":"what's","lets":"let's","teh":"the","recieve":"receive","seperate":"separate","occured":"occurred",
+    "definately":"definitely","goverment":"government","enviroment":"environment","accomodate":"accommodate",
+    "tomorow":"tomorrow","tommorow":"tomorrow","yestarday":"yesterday","freind":"friend","freinds":"friends",
+    "becouse":"because","becoz":"because","wich":"which","thier":"their","adress":"address","libary":"library",
+    "studing":"studying","comming":"coming","writting":"writing","runing":"running","stoping":"stopping",
+    "finaly":"finally","realy":"really","usualy":"usually","basicly":"basically","happend":"happened",
+    "explaination":"explanation","informations":"information","advices":"advice","furnitures":"furniture",
+    "childs":"children","mans":"men","womans":"women","foots":"feet","tooths":"teeth","mouses":"mice",
+    "gooses":"geese","sheeps":"sheep","deers":"deer","peoples":"people","torchs":"torches",
+    "watchs":"watches","classs":"classes","boxs":"boxes","potatos":"potatoes","tomatos":"tomatoes","heros":"heroes",
+    "discuss about":"discuss","discussed about":"discussed","return back":"return","repeat again":"repeat",
+    "more better":"better","more easier":"easier","more faster":"faster","more happier":"happier",
+    "most best":"best","very unique":"unique","each and every":"every"
+  };
+  var IRREGULAR_PAST = {
+    "goed":"went","eated":"ate","buyed":"bought","teached":"taught","thinked":"thought","bringed":"brought",
+    "gived":"gave","taked":"took","maked":"made","sayed":"said","seed":"saw","doed":"did","runned":"ran",
+    "writed":"wrote","speaked":"spoke","breaked":"broke","choosed":"chose","drived":"drove","forgeted":"forgot",
+    "getted":"got","losed":"lost","payed":"paid","selled":"sold","telled":"told","understanded":"understood",
+    "finded":"found","feeled":"felt","leaved":"left","meeted":"met","sleeped":"slept","keeped":"kept",
+    "growed":"grew","throwed":"threw","flyed":"flew","drawed":"drew","weared":"wore",
+    "swimmed":"swam","singed":"sang","drinked":"drank","beginned":"began","stealed":"stole","hided":"hid",
+    "rided":"rode","winned":"won","sitted":"sat","standed":"stood","heared":"heard","builded":"built",
+    "spended":"spent","sended":"sent","lended":"lent","readed":"read"
+  };
+  var PAST_TO_BASE = {
+    "went":"go","ate":"eat","bought":"buy","taught":"teach","thought":"think","brought":"bring","gave":"give",
+    "took":"take","made":"make","said":"say","saw":"see","did":"do","ran":"run","wrote":"write","spoke":"speak",
+    "broke":"break","chose":"choose","drove":"drive","forgot":"forget","got":"get","lost":"lose","paid":"pay",
+    "sold":"sell","told":"tell","understood":"understand","found":"find","felt":"feel","left":"leave","met":"meet",
+    "slept":"sleep","kept":"keep","grew":"grow","knew":"know","threw":"throw","flew":"fly","drew":"draw",
+    "wore":"wear","swam":"swim","sang":"sing","drank":"drink","began":"begin","stole":"steal","hid":"hide",
+    "rode":"ride","won":"win","sat":"sit","stood":"stand","heard":"hear","built":"build","spent":"spend",
+    "sent":"send","was":"be","were":"be","had":"have","came":"come","became":"become"
+  };
+  var BASE_TO_PAST = {
+    "go":"went","come":"came","eat":"ate","see":"saw","meet":"met","play":"played","study":"studied",
+    "work":"worked","watch":"watched","attend":"attended","discuss":"discussed","explain":"explained",
+    "help":"helped","say":"said","win":"won","like":"liked","live":"lived","love":"loved","start":"started",
+    "finish":"finished","open":"opened","close":"closed","walk":"walked","look":"looked","rain":"rained",
+    "speak":"spoke","write":"wrote","read":"read","drink":"drank","sleep":"slept","run":"ran","make":"made",
+    "take":"took","give":"gave","know":"knew","think":"thought","teach":"taught","arrive":"arrived",
+    "call":"called","ask":"asked","answer":"answered","wait":"waited","listen":"listened","talk":"talked"
+  };
+  var S_TO_BASE = {
+    "helps":"help","explains":"explain","says":"say","goes":"go","comes":"come","plays":"play","works":"work",
+    "watches":"watch","attends":"attend","discusses":"discuss","wins":"win","likes":"like","lives":"live",
+    "loves":"love","starts":"start","finishes":"finish","opens":"open","closes":"close","walks":"walk",
+    "looks":"look","rains":"rain","speaks":"speak","writes":"write","reads":"read","drinks":"drink",
+    "sleeps":"sleep","runs":"run","makes":"make","takes":"take","gives":"give","knows":"know","thinks":"think",
+    "studies":"study","teaches":"teach","arrives":"arrive","calls":"call","asks":"ask","answers":"answer",
+    "waits":"wait","listens":"listen","talks":"talk","eats":"eat","sees":"see","meets":"meet"
+  };
+  function toPast(verb){
+    var w = verb.toLowerCase();
+    if (S_TO_BASE[w]) w = S_TO_BASE[w];
+    return BASE_TO_PAST[w] || null;
+  }
+  function baseForm(word){
+    var w = word.toLowerCase();
+    if (PAST_TO_BASE[w]) return PAST_TO_BASE[w];
+    if (/ied$/.test(w)) return w.slice(0,-3) + "y";
+    if (/ed$/.test(w)){
+      var stem = w.slice(0,-2);
+      if (/(.)\1$/.test(stem) && !/(ss|ll|ff)$/.test(stem)) stem = stem.slice(0,-1);
+      return stem;
+    }
+    return null;
+  }
+  function preserveCase(orig, repl){
+    if (!orig) return repl;
+    if (orig.charAt(0) === orig.charAt(0).toUpperCase() && orig.charAt(0) !== orig.charAt(0).toLowerCase())
+      return repl.charAt(0).toUpperCase() + repl.slice(1);
+    return repl;
+  }
+
+  function correctSentence(raw, notes, narrativePast){
+    var s = " " + raw.trim().replace(/\s+/g," ") + " ";
+
+    function rep(pattern, fn, note){
+      s = s.replace(pattern, function(){
+        var args = Array.prototype.slice.call(arguments);
+        var out = fn.apply(null, args);
+        if (out !== args[0] && note) notes.push(note);
+        return out;
+      });
+    }
+
+    // spelling / fixed phrases
+    var keys = Object.keys(SPELL).sort(function(a,b){return b.length-a.length;});
+    keys.forEach(function(k){
+      var pat = new RegExp("\\b" + k.replace(/ /g,"\\s+") + "\\b","gi");
+      rep(pat, function(m){ return preserveCase(m, SPELL[k]); }, "Spelling or wrong phrase fixed");
+    });
+    // irregular past forms
+    Object.keys(IRREGULAR_PAST).forEach(function(k){
+      var pat = new RegExp("\\b" + k + "\\b","gi");
+      rep(pat, function(m){ return preserveCase(m, IRREGULAR_PAST[k]); }, "Correct irregular past form used");
+    });
+
+    // double negative first: "nobody did not came" -> "nobody came"
+    rep(/\b(nobody|no one|nothing|never|no)(\s+)(did not|didn't|does not|doesn't|do not|don't)\b/gi, function(m, a, sp){ notes.push("Double negative removed"); return a; });
+    // "did / did not + past tense" -> base form
+    rep(/\b(did not|didn't|did)(\s+)([A-Za-z]+)\b/gi, function(m, aux, sp, verb){
+      var b = baseForm(verb);
+      if (b && b !== verb.toLowerCase()){ notes.push("'did' is always followed by the base form of the verb"); return aux + sp + preserveCase(verb, b); }
+      return m;
+    });
+
+    // subject-verb agreement
+    var SV = [
+      [/\b(he|she|it)\s+are\b/gi, function(m,p1){ return p1 + " is"; }, "Subject–verb agreement: 'is' with he/she/it"],
+      [/\b(he|she|it)\s+were\b/gi, function(m,p1){ return p1 + " was"; }, "Subject–verb agreement: 'was' with he/she/it"],
+      [/\b(they|we|you)\s+is\b/gi, function(m,p1){ return p1 + " are"; }, "Subject–verb agreement: 'are' with they/we/you"],
+      [/\b(they|we|you)\s+was\b/gi, function(m,p1){ return p1 + " were"; }, "Subject–verb agreement: 'were' with they/we/you"],
+      [/\b(students|children|people|men|women|teachers|friends|boys|girls)\s+was\b/gi, function(m,p1){ return p1 + " were"; }, "Plural subject takes 'were'"],
+      [/\bI\s+(is|are)\b/gi, function(){ return "I am"; }, "Subject–verb agreement: 'am' with I"],
+      [/\b(he|she|it)\s+don't\b/gi, function(m,p1){ return p1 + " doesn't"; }, "'doesn't' with he/she/it"],
+      [/\b(I|you|we|they)\s+doesn't\b/gi, function(m,p1){ return p1 + " don't"; }, "'don't' with I/you/we/they"],
+      [/\b(he|she|it)\s+have\b/gi, function(m,p1){ return p1 + " has"; }, "'has' with he/she/it"],
+      [/\b(I|you|we|they)\s+has\b/gi, function(m,p1){ return p1 + " have"; }, "'have' with I/you/we/they"],
+      [/\beveryone\s+(were|are)\b/gi, function(m){ return "everyone " + (m.toLowerCase().indexOf("were")>-1 ? "was" : "is"); }, "'Everyone' is singular, so 'was/is'"],
+      [/\beverybody\s+(were|are)\b/gi, function(m){ return "everybody " + (m.toLowerCase().indexOf("were")>-1 ? "was" : "is"); }, "'Everybody' is singular, so 'was/is'"],
+      [/\bthere\s+are\s+(a|an)\b/gi, function(m,p1){ return "there is " + p1; }, "'There is' for one thing"],
+      [/\bthere\s+is\s+(two|three|four|five|many|some)\b/gi, function(m,p1){ return "there are " + p1; }, "'There are' for more than one thing"]
+    ];
+    SV.forEach(function(rule){ rep(rule[0], rule[1], rule[2]); });
+
+    // doesn't / don't / didn't + verb-s -> base form: "doesn't likes" -> "doesn't like"
+    var AUX_BASE = {"likes":"like","works":"work","plays":"play","wants":"want","needs":"need","comes":"come","lives":"live","helps":"help","speaks":"speak","writes":"write","reads":"read","eats":"eat","drinks":"drink","sleeps":"sleep","walks":"walk","runs":"run","looks":"look","seems":"seem","makes":"make","takes":"take","gives":"give","knows":"know","thinks":"think","loves":"love","hates":"hate","starts":"start","opens":"open","rains":"rain","explains":"explain","attends":"attend","goes":"go","watches":"watch","teaches":"teach","studies":"study","has":"have"};
+    rep(/\b(doesn't|does not|don't|do not|did not|didn't)\s+([A-Za-z]+)\b/gi, function(m, aux, verb){
+      var b = AUX_BASE[verb.toLowerCase()];
+      if (b){ notes.push("'" + aux + "' is followed by the base form of the verb"); return aux + " " + b; }
+      return m;
+    });
+
+    // third-person singular: subject + base verb -> add s/es
+    var V3 = ["like","work","play","want","need","go","come","live","study","watch","teach","help","speak","write","read","eat","drink","sleep","walk","run","look","seem","make","take","give","know","think","love","hate","start","finish","open","close","rain","snow","explain","attend","discuss"];
+    var SUBJ = "(he|she|it|the teacher|my teacher|the student|my student|my friend|the boy|the girl|the light)";
+    V3.forEach(function(v){
+      var pat = new RegExp("\\b" + SUBJ + "\\s+(" + v + ")\\b","gi");
+      rep(pat, function(m, subj, verb){
+        if (v === "study") return subj + " studies";
+        var suffix = /(s|x|z|ch|sh)$/.test(v) || v === "go" ? "es" : "s";
+        return subj + " " + verb.toLowerCase() + suffix;
+      }, "Verbs with he/she/it take an 's' ending");
+    });
+    // plural pronoun subject + verb-s -> strip s (simple cases)
+    rep(/\b(they|we|you)\s+([A-Za-z]+)s\b/gi, function(m, subj, stem){
+      var full = (stem + "s").toLowerCase();
+      if (S_TO_BASE[full]){ notes.push("No 's' ending on the verb with they/we/you"); return subj + " " + S_TO_BASE[full]; }
+      return m;
+    });
+
+    // past-narrative: if the paragraph or this sentence is set in the past,
+    // main verbs after subjects and after "and" also go into the past form.
+    var hasPastMarker = narrativePast || /\b(yesterday|was|were|did|didn't|did not)\b/i.test(s) ||
+      Object.keys(IRREGULAR_PAST).some(function(k){ return false; }) ||
+      /\b(went|ate|came|saw|gave|took|made|said|won|spoke|wrote|bought|taught|thought|brought|forgot|lost|found|felt|left|met|slept|kept|ran|sat|stood|heard|built|spent|sent)\b/i.test(s);
+    if (hasPastMarker){
+      rep(new RegExp("\\b" + SUBJ + "\\s+([A-Za-z]+)\\b","gi"), function(m, subj, verb){
+        var low = verb.toLowerCase();
+        if (/^(is|am|are|was|were|has|have|do|does|did|will|would|can|could|not)$/.test(low)) return m;
+        var p = toPast(verb);
+        if (p && p !== low){ notes.push("Past-tense story: the verb goes into its past form"); return subj + " " + p; }
+        return m;
+      });
+      rep(/\b(they|we|you|I)\s+([A-Za-z]+)\b/gi, function(m, subj, verb){
+        var low = verb.toLowerCase();
+        if (/^(is|am|are|was|were|has|have|do|does|did|will|would|can|could|not|very|really|so)$/.test(low)) return m;
+        var p = toPast(verb);
+        if (p && p !== low){ notes.push("Past-tense story: the verb goes into its past form"); return subj + " " + p; }
+        return m;
+      });
+      rep(/\band\s+([A-Za-z]+)\b/gi, function(m, verb){
+        var p = toPast(verb);
+        if (p && p !== verb.toLowerCase()){ notes.push("Past-tense story: the verb after 'and' also goes into its past form"); return "and " + p; }
+        return m;
+      });
+    }
+
+    // a / an
+    rep(/\b(a)\s+([aeiouAEIOU][A-Za-z]*)\b/g, function(m, a, w){
+      if (/^(uni|use|user|euro|one|once)/i.test(w)) return m;
+      notes.push("'an', not 'a', before a vowel sound");
+      return "an " + w;
+    });
+    rep(/\b(an)\s+([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ][A-Za-z]*)\b/g, function(m, a, w){
+      notes.push("'a', not 'an', before a consonant sound");
+      return "a " + w;
+    });
+
+    // their / there basics
+    rep(/\bwaiting\s+their\b/gi, function(){ notes.push("'there' (place), not 'their' (possession)"); return "waiting there"; });
+    rep(/\btheir\s+(is|are)\b/gi, function(m,p1){ notes.push("'there', not 'their', in 'there is/are'"); return "there " + p1; });
+
+    // repeated word
+    rep(/\b([A-Za-z]+)\s+\1\b/gi, function(m, w){ notes.push("Repeated word '" + w + "' removed"); return w; });
+
+    // standalone i -> I
+    rep(/(^|\s)i(\s|[.,!?;:]|$)/g, function(m, pre, post){ notes.push("'I' is always written with a capital letter"); return pre + "I" + post; });
+
+    // "explain ... very good" -> "very well"
+    rep(/\b(very|so|too)\s+good\b/gi, function(m, adv){
+      if (/\b(explain|explained|speak|spoke|write|wrote|sing|sang|play|played|work|worked|teach|taught|do|did)\b/i.test(s)) { notes.push("'well', not 'good', describes how an action is done"); return adv + " well"; }
+      return m;
+    });
+
+    s = s.trim();
+    // capitalise first letter
+    if (s && s.charAt(0) !== s.charAt(0).toUpperCase()){
+      s = s.charAt(0).toUpperCase() + s.slice(1);
+      notes.push("A sentence starts with a capital letter");
+    }
+    s = s.replace(/\bi\b/g, "I");
+    return { text: s, changed: s !== raw.trim().replace(/\s+/g," "), notes: notes };
+  }
+
+  function splitSentences(text){
+    var clean = text.replace(/\s+/g," ").trim();
+    var parts = clean.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g);
+    if (!parts) return clean ? [clean] : [];
+    return parts.map(function(p){ return p.trim(); }).filter(Boolean);
+  }
+  function countWords(text){
+    var t = (text || "").trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function wordDiffHtml(orig, corr, mode){
+    var a = orig.split(/\s+/), b = corr.split(/\s+/);
+    var m = a.length, n = b.length;
+    function norm(w){ return w.toLowerCase().replace(/[.!?,;:]/g,""); }
+    var dp = [];
+    for (var i=0;i<=m;i++){ dp.push(new Array(n+1).fill(0)); }
+    for (i=m-1;i>=0;i--) for (var j=n-1;j>=0;j--)
+      dp[i][j] = (norm(a[i]) === norm(b[j])) ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+    var outA = [], outB = [];
+    i=0; j=0;
+    while (i<m && j<n){
+      if (norm(a[i]) === norm(b[j]) && a[i] === b[j]){ outA.push(esc(a[i])); outB.push(esc(b[j])); i++; j++; }
+      else if (norm(a[i]) === norm(b[j])){ outA.push(esc(a[i])); outB.push("<ins>" + esc(b[j]) + "</ins>"); i++; j++; }
+      else if (dp[i+1][j] >= dp[i][j+1]){ outA.push("<del>" + esc(a[i]) + "</del>"); i++; }
+      else { outB.push("<ins>" + esc(b[j]) + "</ins>"); j++; }
+    }
+    while (i<m){ outA.push("<del>" + esc(a[i]) + "</del>"); i++; }
+    while (j<n){ outB.push("<ins>" + esc(b[j]) + "</ins>"); j++; }
+    return mode === "before" ? outA.join(" ") : outB.join(" ");
+  }
+  function esc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function updateCounts(){
+    var t = input.value.trim();
+    counts.textContent = countWords(t) + " words · " + (t ? splitSentences(t).length : 0) + " sentences";
+  }
+  input.addEventListener('input', updateCounts);
+
+  /* ---------------- UI actions ---------------- */
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+  function copyText(text, msg){
+    function done(){ showToast(msg || "Copied ✓"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ showToast("Copy failed — select the text and copy it yourself"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(name, text){
+    var blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+  }
+
+  document.getElementById('correctBtn').addEventListener('click', function(){
+    var text = input.value.trim();
+    if (!text){ showToast("Add a paragraph first — the box is empty"); input.focus(); return; }
+    var btn = this;
+    btn.disabled = true; btn.textContent = "Checking…";
+    setTimeout(function(){
+      var t0 = Date.now();
+      var sentences = splitSentences(text);
+      var narrativePast = /\byesterday\b/i.test(text);
+      var results = sentences.map(function(s){
+        var notes = [];
+        var r = correctSentence(s, notes, narrativePast);
+        var uniq = [];
+        notes.forEach(function(x){ if (uniq.indexOf(x)===-1) uniq.push(x); });
+        var fixed = r.text;
+        if (!/[.!?]["')\]]*$/.test(fixed)) fixed += ".";
+        return { orig: s, fixed: fixed, notes: uniq, changed: fixed !== s };
+      });
+      var corrected = results.map(function(r){ return r.fixed; }).join(" ");
+      lastOriginal = text; lastCorrected = corrected;
+
+      var changedCount = results.filter(function(r){ return r.changed; }).length;
+      document.getElementById('statSentences').textContent = results.length;
+      document.getElementById('statFixes').textContent = changedCount;
+      document.getElementById('statWords').textContent = countWords(corrected);
+      document.getElementById('statScore').textContent = results.length ? Math.round(((results.length - changedCount)/results.length)*100) + "%" : "0%";
+      document.getElementById('runTime').textContent = results.length + " sentences · checked in " + (Date.now()-t0) + " ms";
+      document.getElementById('perfectMsg').classList.toggle('show', changedCount === 0);
+
+      correctedBox.innerHTML = results.map(function(r){
+        if (!r.changed) return esc(r.fixed);
+        return wordDiffHtml(r.orig, r.fixed, "after").replace(/<ins>/g,'<mark>').replace(/<\/ins>/g,'</mark>');
+      }).join(" ");
+
+      pairsEl.innerHTML = "";
+      results.forEach(function(r){
+        var div = document.createElement('div');
+        div.className = "pair" + (r.changed ? "" : " unchanged");
+        var noteHtml = (r.changed && r.notes.length) ? '<p class="fix-note">✓ ' + esc(r.notes.join(" · ")) + '</p>' : (r.changed ? '<p class="fix-note">✓ Corrected</p>' : '');
+        div.innerHTML =
+          '<div class="row"><span class="tag ' + (r.changed ? 'before' : 'same') + '">' + (r.changed ? 'Wrong' : 'No change') + '</span><span class="txt">' + (r.changed ? wordDiffHtml(r.orig, r.fixed, "before") : esc(r.orig)) + '</span></div>' +
+          (r.changed ? '<div class="row"><span class="tag after">Correct</span><span class="txt">' + wordDiffHtml(r.orig, r.fixed, "after") + '</span></div>' + noteHtml : '');
+        pairsEl.appendChild(div);
+      });
+
+      outputCard.classList.add('show');
+      emptyHint.style.display = "none";
+      btn.disabled = false; btn.innerHTML = "✓ &nbsp;Correct Grammar";
+      outputCard.scrollIntoView({behavior:"smooth", block:"start"});
+      showToast(changedCount ? changedCount + " sentence(s) corrected ✓" : "This paragraph was already correct ✓");
+    }, 350);
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    if (lastCorrected) copyText(lastCorrected, "Corrected paragraph copied ✓");
+  });
+  document.getElementById('downloadBtn').addEventListener('click', function(){
+    if (lastCorrected) download("corrected-paragraph.txt", lastCorrected);
+  });
+  document.getElementById('downloadBothBtn').addEventListener('click', function(){
+    if (lastCorrected) download("grammar-correction-result.txt", "ORIGINAL:\n" + lastOriginal + "\n\nCORRECTED:\n" + lastCorrected + "\n");
+  });
+  document.getElementById('copyCodeBtn').addEventListener('click', function(){
+    copyText(document.getElementById('gradioCode').textContent, "Gradio code copied ✓");
+  });
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    input.value = ""; updateCounts();
+    document.getElementById('fileName').style.display = "none";
+    input.focus();
+  });
+  document.getElementById('pasteBtn').addEventListener('click', function(){
+    if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        if (t){ input.value = t; updateCounts(); showToast("Pasted ✓"); }
+        else showToast("The clipboard is empty");
+      }).catch(function(){ showToast("Paste was not allowed — press Ctrl+V instead"); input.focus(); });
+    } else { showToast("This browser cannot paste from a button — press Ctrl+V"); input.focus(); }
+  });
+
+  /* samples */
+  var chips = document.querySelectorAll('.chip');
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      input.value = SAMPLES[parseInt(chip.getAttribute('data-sample'), 10)];
+      updateCounts();
+      showToast("Sample loaded — now press Correct Grammar");
+      document.getElementById('correctBtn').scrollIntoView({behavior:"smooth", block:"center"});
+    });
+  });
+
+  /* file upload */
+  var fileInput = document.getElementById('fileInput');
+  var dropZone = document.getElementById('dropZone');
+  var fileNameEl = document.getElementById('fileName');
+  document.getElementById('uploadBtn').addEventListener('click', function(){ fileInput.click(); });
+  function readFile(file){
+    if (!file) return;
+    if (file.type && file.type.indexOf('text') !== 0 && !/\.txt$/i.test(file.name)){
+      showToast("Only .txt files are supported"); return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      input.value = String(reader.result || "");
+      updateCounts();
+      fileNameEl.textContent = "📄 " + file.name + " loaded";
+      fileNameEl.style.display = "block";
+      showToast("The file's text is now in the box ✓");
+    };
+    reader.onerror = function(){ showToast("The file could not be read — please try again"); };
+    reader.readAsText(file);
+  }
+  fileInput.addEventListener('change', function(){ readFile(fileInput.files[0]); fileInput.value = ""; });
+  ['dragenter','dragover'].forEach(function(ev){ dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.add('over'); }); });
+  ['dragleave','drop'].forEach(function(ev){ dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.remove('over'); }); });
+  dropZone.addEventListener('drop', function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    readFile(f);
+  });
+  dropZone.addEventListener('click', function(){ fileInput.click(); });
+
+  updateCounts();
+})();
+</script>
+</body>
+</html>
